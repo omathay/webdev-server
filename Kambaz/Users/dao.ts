@@ -9,7 +9,7 @@ export default function UsersDao() {
     model.findOne({ username, password });
   const updateUser = (userId, user) =>
     model.updateOne({ _id: userId }, { $set: user });
-  const deleteUser = (userId) => model.deleteOne({ _id: userId });
+  const deleteUser = (userId) => model.findByIdAndDelete(userId);
   const createUser = (user) => {
     const newUser = { ...user, _id: uuidv4() };
     return model.create(newUser);

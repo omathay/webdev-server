@@ -37,9 +37,12 @@ export default function UserRoutes(app) {
     const userId = req.params.userId;
     const userUpdates = req.body;
     await dao.updateUser(userId, userUpdates);
-    const currentUser = await dao.findUserById(userId);
-    req.session["currentUser"] = currentUser;
-    res.json(currentUser);
+    const updatedUser = await dao.findUserById(userId);
+    const currentUser = req.session["currentUser"];
+    if (currentUser && currentUser._id === userId) {
+      req.session["currentUser"] = updatedUser;
+    }
+    res.json(updatedUser);
   };
   const findAllUsers = async (req, res) => {
     const { role, name } = req.query;
@@ -53,13 +56,35 @@ export default function UserRoutes(app) {
     }
     res.json(await dao.findAllUsers());
   };
+  const findUserById = async (req, res) => {
+    const user = await dao.findUserById(req.params.userId);
+    res.json(user);
+  };
+  const deleteUser = async (req, res) => {
+    const status = await dao.deleteUser(req.params.userId);
+    res.json(status);
+  };
+  const createUser = async (req, res) => {
+    const user = await dao.createUser(req.body);
+    res.json(user);
+  };
   //post
   app.post("/api/users/signup", signup);
   app.post("/api/users/signin", signin);
   app.post("/api/users/signout", signout);
+  app.post("/api/users", createUser);
   // get
   app.get("/api/users/profile", profile);
   app.get("/api/users", findAllUsers);  
+  app.get("/api/users/profile", profile);
+  app.get("/api/users", findAllUsers);
+  app.get("/api/users/:userId", findUserById); 
+  app.get("/api/users/profile", profile);
+  app.get("/api/users", findAllUsers);
   //put
   app.put("/api/users/:userId", updateUser);
+  // delete
+  app.delete("/api/users/:userId", deleteUser);
 };
+
+
