@@ -37,9 +37,9 @@ app.use(express.json());
 Lab5(app);
 Hello(app);
 UserRoutes(app);
-CourseRoutes(app, db);
-ModuleRoutes(app, db);
-AssignmentRoutes(app, db);
+CourseRoutes(app);
+ModuleRoutes(app);
+AssignmentRoutes(app);
 Lab6(app);
 app.listen(process.env.PORT || 4000);
 

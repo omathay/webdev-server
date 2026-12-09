@@ -1,10 +1,15 @@
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
-export default function CourseRoutes(app, db) {
-  const dao = CoursesDao(db);
-  const enrollmentsDao = EnrollmentsDao(db);
+export default function CourseRoutes(app) {
+  const dao = CoursesDao();
+  const enrollmentsDao = EnrollmentsDao();
   const findAllCourses = async (req, res) => {
-    res.json(await dao.findAllCourses());
+    const courses = await dao.findAllCourses();
+    res.send(courses);
+  };
+  const findCourseById = async (req, res) => {
+    const course = await dao.findCourseById(req.params.courseId);
+    res.json(course);
   };
   const findCoursesForEnrolledUser = async (req, res) => {
     let { userId } = req.params;
@@ -16,56 +21,56 @@ export default function CourseRoutes(app, db) {
       }
       userId = currentUser._id;
     }
-    res.json(await dao.findCoursesForEnrolledUser(userId));
+    const courses = await enrollmentsDao.findCoursesForUser(userId);
+    res.json(courses);
   };
   const createCourse = async (req, res) => {
-    const currentUser = req.session["currentUser"];
-    if (!currentUser) {
-      res.sendStatus(401);
-      return;
-    }
     const newCourse = await dao.createCourse(req.body);
-    await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
+    const currentUser = req.session["currentUser"];
+    enrollmentsDao.enrollUserInCourse(
+      currentUser._id, newCourse._id);
     res.json(newCourse);
   };
   const deleteCourse = async (req, res) => {
     const { courseId } = req.params;
-    await dao.deleteCourse(courseId);
-    res.sendStatus(200);
+    await enrollmentsDao.unenrollAllUsersFromCourse(courseId);
+    const status = await dao.deleteCourse(courseId);
+    res.send(status);
   };
-  const resolveUserId = (req, res) => {
-    let { uid } = req.params;
-    if (uid === "current") {
-      const currentUser = req.session["currentUser"];
-      if (!currentUser) {
-        res.sendStatus(401);
-        return null;
-      }
-      uid = currentUser._id;
-    }
-    return uid;
+  const updateCourse = async (req, res) => {
+    const { courseId } = req.params;
+    const courseUpdates = req.body;
+    const status = await dao.updateCourse(courseId, courseUpdates);
+    res.send(status);
   };
   const enrollUserInCourse = async (req, res) => {
-    const uid = resolveUserId(req, res);
-    if (!uid) return;
-    await enrollmentsDao.enrollUserInCourse(uid, req.params.cid);
-    res.sendStatus(200);
+    let { uid, cid } = req.params;
+    if (uid === "current") {
+      uid = req.session["currentUser"]._id;
+    }
+    const status = await enrollmentsDao.enrollUserInCourse(uid, cid);
+    res.send(status);
   };
   const unenrollUserFromCourse = async (req, res) => {
-    const uid = resolveUserId(req, res);
-    if (!uid) return;
-    await enrollmentsDao.unenrollUserFromCourse(uid, req.params.cid);
-    res.sendStatus(200);
+    let { uid, cid } = req.params;
+    if (uid === "current") {
+      uid = req.session["currentUser"]._id;
+    }
+    const status = await enrollmentsDao.unenrollUserFromCourse(uid, cid);
+    res.send(status);
   };
-
-  
-  //get
+  const findUsersForCourse = async (req, res) => {
+    const { cid } = req.params;
+    const users = await enrollmentsDao.findUsersForCourse(cid);
+    res.json(users);
+  };
   app.get("/api/courses", findAllCourses);
-  app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
-  //post
-  app.post("/api/users/current/courses", createCourse);
-  app.post("/api/users/:uid/courses/:cid", enrollUserInCourse);
-  //delete
+  app.get("/api/courses/:courseId", findCourseById);
+  app.post("/api/courses", createCourse);
   app.delete("/api/courses/:courseId", deleteCourse);
+  app.put("/api/courses/:courseId", updateCourse);
+  app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
+  app.post("/api/users/:uid/courses/:cid", enrollUserInCourse);
   app.delete("/api/users/:uid/courses/:cid", unenrollUserFromCourse);
-};
+  app.get("/api/courses/:cid/users", findUsersForCourse);
+}
