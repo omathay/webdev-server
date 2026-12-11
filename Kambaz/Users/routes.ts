@@ -2,14 +2,15 @@ import UsersDao from "./dao";
 export default function UserRoutes(app) {
   const dao = UsersDao();
   const signup = async (req, res) => {
-  const existing = await dao.findUserByUsername(req.body.username);
-  if (existing) {
-    res.status(400).json({ message: "Username already taken" });
-    return;
-  }
-  const currentUser = await dao.createUser(req.body);
-  req.session["currentUser"] = currentUser;
-  res.json(currentUser);
+    const role = req.body.role === "FACULTY" ? "FACULTY" : "STUDENT";
+    const existing = await dao.findUserByUsername(req.body.username);
+    if (existing) {
+      res.status(400).json({ message: "Username already taken" });
+      return;
+    }
+    const currentUser = await dao.createUser({ ...req.body, role });
+    req.session["currentUser"] = currentUser;
+    res.json(currentUser);
   };
   const signin = async (req, res) => {
     const { username, password } = req.body;
@@ -36,6 +37,10 @@ export default function UserRoutes(app) {
   const updateUser = async (req, res) => {
     const userId = req.params.userId;
     const userUpdates = req.body;
+    const sessionUser = req.session["currentUser"];
+    if (!sessionUser || sessionUser.role !== "ADMIN") {
+      delete userUpdates.role;
+    }
     await dao.updateUser(userId, userUpdates);
     const updatedUser = await dao.findUserById(userId);
     const currentUser = req.session["currentUser"];

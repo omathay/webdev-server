@@ -1,5 +1,6 @@
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
+import requireFaculty from "../requireFaculty";
 export default function CourseRoutes(app) {
   const dao = CoursesDao();
   const enrollmentsDao = EnrollmentsDao();
@@ -27,7 +28,7 @@ export default function CourseRoutes(app) {
   const createCourse = async (req, res) => {
     const newCourse = await dao.createCourse(req.body);
     const currentUser = req.session["currentUser"];
-    enrollmentsDao.enrollUserInCourse(
+    await enrollmentsDao.enrollUserInCourse(
       currentUser._id, newCourse._id);
     res.json(newCourse);
   };
@@ -66,9 +67,9 @@ export default function CourseRoutes(app) {
   };
   app.get("/api/courses", findAllCourses);
   app.get("/api/courses/:courseId", findCourseById);
-  app.post("/api/courses", createCourse);
-  app.delete("/api/courses/:courseId", deleteCourse);
-  app.put("/api/courses/:courseId", updateCourse);
+  app.post("/api/courses", requireFaculty, createCourse);
+  app.delete("/api/courses/:courseId", requireFaculty, deleteCourse);
+  app.put("/api/courses/:courseId", requireFaculty, updateCourse);
   app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
   app.post("/api/users/:uid/courses/:cid", enrollUserInCourse);
   app.delete("/api/users/:uid/courses/:cid", unenrollUserFromCourse);
