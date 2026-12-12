@@ -27,8 +27,13 @@ export default function ModuleRoutes(app) {
     );
     res.send(status);
   };
+
+  //get
   app.get("/api/courses/:courseId/modules", findModulesForCourse);
+  //post
   app.post("/api/courses/:courseId/modules", requireFaculty, createModuleForCourse);
+  // delete
   app.delete("/api/modules/:moduleId", requireFaculty, deleteModule);
+  //put
   app.put("/api/modules/:moduleId", requireFaculty, updateModule);
 }

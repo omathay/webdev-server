@@ -65,13 +65,17 @@ export default function CourseRoutes(app) {
     const users = await enrollmentsDao.findUsersForCourse(cid);
     res.json(users);
   };
+  // get
   app.get("/api/courses", findAllCourses);
   app.get("/api/courses/:courseId", findCourseById);
-  app.post("/api/courses", requireFaculty, createCourse);
-  app.delete("/api/courses/:courseId", requireFaculty, deleteCourse);
-  app.put("/api/courses/:courseId", requireFaculty, updateCourse);
   app.get("/api/users/:userId/courses", findCoursesForEnrolledUser);
-  app.post("/api/users/:uid/courses/:cid", enrollUserInCourse);
-  app.delete("/api/users/:uid/courses/:cid", unenrollUserFromCourse);
   app.get("/api/courses/:cid/users", findUsersForCourse);
+  //put
+  app.put("/api/courses/:courseId", requireFaculty, updateCourse);
+  //post
+  app.post("/api/courses", requireFaculty, createCourse);
+  app.post("/api/users/:uid/courses/:cid", enrollUserInCourse);
+  //delete
+  app.delete("/api/users/:uid/courses/:cid", unenrollUserFromCourse);
+  app.delete("/api/courses/:courseId", requireFaculty, deleteCourse);
 }
